@@ -40,6 +40,25 @@ build time (`make VNIC_BACKEND=engine|pci`, default `engine`):
 Swapping the backend is what lets the same core run first against the
 kthread, then against QEMU, with `vnic-core.c` unchanged.
 
+## Architecture
+
+[![VN1000 architecture in tap mode](docs/architecture.svg)](https://chenyuan1230.github.io/vn1000/architecture.html)
+
+The PCI backend in tap mode; the numbers are the steps of one frame in each
+direction.
+
+- The driver runs in the guest (L2). The device it drives is code inside the
+  QEMU process on the development machine (L1), outside the guest.
+- MMIO and MSI carry the signals, DMA carries the frames. The signals cost VM
+  exits, so Phase 6 cut how many of them each packet needs.
+- In loopback mode the device returns each frame to the guest's RX ring
+  instead of sending it to `tap0`. The engine backend replaces the QEMU
+  device with a kthread under the same `vnic-core.c`.
+
+**[Interactive version](https://chenyuan1230.github.io/vn1000/architecture.html)**:
+switch between the backends and device modes, highlight TX or RX, and follow
+each step in detail.
+
 ## Status
 
 | Phase | Scope | Status |
@@ -207,6 +226,8 @@ nested-vm/test-tap.sh     automated tap-mode test (host and guest halves)
 nested-vm/test-loopback.sh automated loopback-mode test, either backend
 nested-vm/bench-tap.sh    throughput benchmark over tap0 (iperf3)
 nested-vm/common.sh       shared by the scripts above: environment checks, VM boot
+docs/architecture.svg     the diagram above
+docs/architecture.html    interactive version, served by GitHub Pages
 test-logs/                per-phase test logs
 ```
 

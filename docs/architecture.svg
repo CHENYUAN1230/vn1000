@@ -1,0 +1,175 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 730 1030" width="830" height="1171" role="img" aria-label="VN1000 architecture: the vnic driver runs in the L2 guest kernel, the VN1000 device model runs inside the QEMU process on L1, and tap0 connects it to the L1 network stack. TX goes from the driver over MMIO and DMA to the device and out to tap0; RX comes from tap0 through the device into guest memory and raises an MSI.">
+  <style>
+    text { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; fill: #18212b; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+    .small { font-size: 12px; fill: #5a6776; }
+    .title { font-weight: 700; font-size: 14px; }
+    .h1 { font-weight: 700; font-size: 22px; }
+    .layer { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; font-size: 13px; }
+    .zone { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11px; letter-spacing: 1.5px; fill: #5a6776; }
+    .box { fill: #ffffff; stroke: #8794a3; stroke-width: 1.2; }
+    .strong { fill: #ffffff; stroke: #2a3542; stroke-width: 1.8; }
+    .chip { fill: #f4f6f9; stroke: #8794a3; stroke-width: 1; }
+    .chip-tx { fill: #e3ecfa; stroke: #1f5fc4; stroke-width: 1.4; }
+    .chip-rx { fill: #fbeadf; stroke: #c25412; stroke-width: 1.4; }
+    .l1 { fill: none; stroke: #2a3542; stroke-width: 2.4; }
+    .qemu { fill: #f4f6f9; stroke: #8794a3; stroke-width: 1.4; }
+    .l2 { fill: #ffffff; stroke: #2a3542; stroke-width: 2.4; }
+    .ram { fill: none; stroke: #8794a3; stroke-width: 1; stroke-dasharray: 4 4; }
+    .seam { stroke: #2a3542; stroke-width: 1.4; stroke-dasharray: 6 4; }
+    .divider { stroke: #8794a3; stroke-width: 1.2; stroke-dasharray: 8 6; }
+    .plain { stroke: #8794a3; stroke-width: 1.4; fill: none; }
+    .tx { stroke: #1f5fc4; stroke-width: 2.4; fill: none; }
+    .rx { stroke: #c25412; stroke-width: 2.4; fill: none; }
+    .ltx { fill: #1f5fc4; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+    .lrx { fill: #c25412; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
+    .p6 { fill: #5a6776; font-size: 12px; font-style: italic; }
+    .badge-tx { fill: #1f5fc4; } .badge-rx { fill: #c25412; }
+    .badge { fill: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 10.5px; font-weight: 700; }
+  </style>
+  <defs>
+    <marker id="a-tx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1f5fc4"/></marker>
+    <marker id="a-rx" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c25412"/></marker>
+    <marker id="a-pl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8794a3"/></marker>
+  </defs>
+
+  <rect x="0" y="0" width="730" height="1030" fill="#ffffff"/>
+
+  <!-- heading -->
+  <text class="h1" x="10" y="32">VN1000 architecture</text>
+  <text class="small" x="10" y="52">Tap mode on the PCI backend. Blue is TX (guest sends), orange is RX (guest receives); the numbers are the steps in order.</text>
+
+  <!-- host -->
+  <rect class="chip" x="10" y="66" width="710" height="30" rx="4"/>
+  <text class="layer" x="24" y="86">HOST</text>
+  <text x="80" y="86">Windows laptop, WSL2, then L1. With KVM=1, L2 is a nested guest, so VM exits are expensive.</text>
+
+  <!-- L1 -->
+  <rect class="l1" x="10" y="106" width="710" height="764" rx="6"/>
+  <text class="layer" x="24" y="130">L1</text>
+  <text x="56" y="130">Linux dev machine: builds everything, runs QEMU, owns tap0</text>
+  <text class="zone" x="24" y="150">USER SPACE</text>
+
+  <!-- QEMU process -->
+  <rect class="qemu" x="30" y="160" width="680" height="570" rx="5"/>
+  <text class="title" x="46" y="182">process <tspan class="mono" style="font-weight:400">qemu-system-x86_64</tspan> <tspan class="small" style="font-weight:400">(self-built QEMU 9.1.3)</tspan></text>
+
+  <!-- L2 -->
+  <rect class="l2" x="50" y="196" width="580" height="264" rx="5"/>
+  <text class="layer" x="66" y="218">L2</text>
+  <text x="96" y="218">nested VM, guest kernel; the driver is <tspan class="mono">vnic.ko</tspan></text>
+
+  <!-- driver stack -->
+  <rect class="chip" x="70" y="232" width="240" height="28" rx="4"/>
+  <text class="mono" x="190" y="251" text-anchor="middle">iperf3 / ping</text>
+  <rect class="chip" x="70" y="270" width="240" height="28" rx="4"/>
+  <text x="190" y="289" text-anchor="middle">IP stack</text>
+  <rect class="chip" x="70" y="308" width="240" height="28" rx="4"/>
+  <text x="190" y="327" text-anchor="middle"><tspan class="mono">vnic0</tspan> (netdev)</text>
+  <rect class="strong" x="70" y="346" width="240" height="40" rx="4"/>
+  <text class="mono" x="190" y="363" text-anchor="middle" style="font-weight:700">vnic-core.c</text>
+  <text class="small" x="190" y="379" text-anchor="middle">rings, NAPI, BQL, stats</text>
+  <line class="seam" x1="62" y1="396" x2="236" y2="396"/>
+  <text class="mono small" x="244" y="400">vnic-hal.h</text>
+  <rect class="strong" x="70" y="406" width="240" height="40" rx="4"/>
+  <text class="mono" x="190" y="423" text-anchor="middle" style="font-weight:700">vnic-pci.c</text>
+  <text class="small" x="190" y="439" text-anchor="middle">BAR0 MMIO, MSI ISR, DMA mapping</text>
+  <line class="plain" x1="190" y1="260" x2="190" y2="270"/>
+  <line class="plain" x1="190" y1="298" x2="190" y2="308"/>
+  <line class="plain" x1="190" y1="336" x2="190" y2="346"/>
+
+  <!-- guest RAM -->
+  <rect class="ram" x="340" y="232" width="274" height="214" rx="4"/>
+  <text class="zone" x="352" y="250">GUEST RAM</text>
+  <rect class="chip" x="354" y="260" width="246" height="34" rx="4"/>
+  <text x="477" y="282" text-anchor="middle">TX ring <tspan class="small">(256 descriptors)</tspan></text>
+  <rect class="chip" x="354" y="304" width="246" height="34" rx="4"/>
+  <text x="477" y="326" text-anchor="middle">RX ring <tspan class="small">(256 descriptors)</tspan></text>
+  <rect class="chip" x="354" y="348" width="246" height="84" rx="4"/>
+  <text x="477" y="384" text-anchor="middle">packet buffers</text>
+  <text class="small" x="477" y="402" text-anchor="middle">dma_alloc_coherent rings,</text>
+  <text class="small" x="477" y="416" text-anchor="middle">dma_map_single buffers</text>
+  <line class="plain" x1="310" y1="366" x2="352" y2="366" marker-start="url(#a-pl)" marker-end="url(#a-pl)"/>
+
+  <!-- device model -->
+  <rect class="strong" x="50" y="530" width="580" height="112" rx="5"/>
+  <rect class="chip-rx" x="70" y="546" width="100" height="40" rx="4"/>
+  <text class="mono" x="120" y="570" text-anchor="middle" style="font-size:11px">msi_notify()</text>
+  <rect class="chip-tx" x="184" y="546" width="150" height="40" rx="4"/>
+  <text class="mono" x="259" y="570" text-anchor="middle" style="font-size:11px">vnic_mmio_write()</text>
+  <rect class="chip-tx" x="370" y="546" width="110" height="40" rx="4"/>
+  <text class="mono" x="425" y="570" text-anchor="middle">vnic_run()</text>
+  <rect class="chip-rx" x="494" y="546" width="120" height="40" rx="4"/>
+  <text class="mono" x="554" y="570" text-anchor="middle" style="font-size:11px">vnic_receive()</text>
+  <line class="tx" x1="334" y1="566" x2="367" y2="566" marker-end="url(#a-tx)"/>
+  <text class="mono" x="70" y="610" style="font-weight:700">qemu-device/vnic.c</text>
+  <text class="small" x="70" y="628">built into QEMU: BAR0 registers, ICR/IMS logic</text>
+
+  <!-- net layer -->
+  <rect class="box" x="50" y="672" width="580" height="40" rx="4"/>
+  <text class="title" x="70" y="697">QEMU net layer</text>
+  <text class="mono small" x="200" y="697">-netdev tap,ifname=tap0 -device vnic,loopback=off</text>
+
+  <!-- user / kernel -->
+  <line class="divider" x1="10" y1="752" x2="720" y2="752"/>
+  <text class="zone" x="24" y="744">USER SPACE</text>
+  <text class="zone" x="24" y="772">KERNEL</text>
+  <text class="small" x="632" y="744">/dev/net/tun</text>
+
+  <rect class="strong" x="340" y="790" width="280" height="56" rx="4"/>
+  <text class="title" x="358" y="814">tap0</text>
+  <text class="mono" x="400" y="814">10.1.0.2</text>
+  <text class="small" x="358" y="834">virtual interface in the L1 kernel</text>
+  <rect class="chip" x="50" y="790" width="250" height="56" rx="4"/>
+  <text x="175" y="814" text-anchor="middle">L1 IP stack</text>
+  <text class="small" x="175" y="834" text-anchor="middle">ping and iperf3 on L1 use it</text>
+  <line class="plain" x1="302" y1="818" x2="338" y2="818" marker-start="url(#a-pl)" marker-end="url(#a-pl)"/>
+
+  <!-- TX path -->
+  <line class="tx" x1="259" y1="446" x2="259" y2="543" marker-end="url(#a-tx)"/>
+  <text class="ltx" x="268" y="482">writel(TDT)</text>
+  <text class="p6" x="268" y="498">once per burst,</text>
+  <text class="p6" x="268" y="512">BQL + xmit_more</text>
+  <line class="tx" x1="420" y1="432" x2="420" y2="543" marker-end="url(#a-tx)"/>
+  <text class="ltx" x="428" y="490">pci_dma_read()</text>
+  <line class="tx" x1="425" y1="586" x2="425" y2="669" marker-end="url(#a-tx)"/>
+  <text class="ltx" x="438" y="662">qemu_send_packet()</text>
+  <line class="tx" x1="425" y1="712" x2="425" y2="787" marker-end="url(#a-tx)"/>
+  <text class="ltx" x="438" y="778">write(tap fd)</text>
+  <circle class="badge-tx" cx="246" cy="478" r="9"/><text class="badge" x="246" y="482" text-anchor="middle">1</text>
+  <circle class="badge-tx" cx="407" cy="486" r="9"/><text class="badge" x="407" y="490" text-anchor="middle">2</text>
+  <circle class="badge-tx" cx="410" cy="658" r="9"/><text class="badge" x="410" y="662" text-anchor="middle">3</text>
+  <circle class="badge-tx" cx="410" cy="774" r="9"/><text class="badge" x="410" y="778" text-anchor="middle">4</text>
+
+  <!-- RX path -->
+  <line class="rx" x1="590" y1="790" x2="590" y2="715" marker-end="url(#a-rx)"/>
+  <text class="lrx" x="600" y="778">read(tap fd)</text>
+  <line class="rx" x1="590" y1="672" x2="590" y2="589" marker-end="url(#a-rx)"/>
+  <text class="lrx" x="600" y="654">can_receive()</text>
+  <text class="lrx" x="600" y="668">receive()</text>
+  <line class="rx" x1="560" y1="546" x2="560" y2="435" marker-end="url(#a-rx)"/>
+  <text class="lrx" x="568" y="490">pci_dma_write()</text>
+  <line class="rx" x1="120" y1="546" x2="120" y2="449" marker-end="url(#a-rx)"/>
+  <text class="lrx" x="130" y="482">MSI</text>
+  <text class="p6" x="130" y="495">ISR masks (IMC),</text>
+  <text class="p6" x="130" y="508">NAPI polls, IMS</text>
+  <text class="p6" x="130" y="521">re-enables</text>
+  <circle class="badge-rx" cx="577" cy="774" r="9"/><text class="badge" x="577" y="778" text-anchor="middle">1</text>
+  <circle class="badge-rx" cx="577" cy="658" r="9"/><text class="badge" x="577" y="662" text-anchor="middle">2</text>
+  <circle class="badge-rx" cx="547" cy="486" r="9"/><text class="badge" x="547" y="490" text-anchor="middle">3</text>
+  <circle class="badge-rx" cx="107" cy="478" r="9"/><text class="badge" x="107" y="482" text-anchor="middle">4</text>
+
+  <!-- engine backend inset -->
+  <rect class="box" x="10" y="890" width="710" height="130" rx="6"/>
+  <text class="title" x="26" y="914">Other backend: <tspan class="mono">make VNIC_BACKEND=engine</tspan></text>
+  <rect class="strong" x="26" y="930" width="150" height="40" rx="4"/>
+  <text class="mono" x="101" y="955" text-anchor="middle" style="font-weight:700">vnic-core.c</text>
+  <line class="seam" x1="196" y1="930" x2="196" y2="970"/>
+  <text class="mono small" x="204" y="942">vnic-hal.h</text>
+  <rect class="strong" x="280" y="930" width="250" height="40" rx="4"/>
+  <text class="mono" x="405" y="947" text-anchor="middle" style="font-weight:700">vnic-engine.c</text>
+  <text class="small" x="405" y="963" text-anchor="middle">regs[] array, engine kthread, tasklet as ISR</text>
+  <line class="plain" x1="176" y1="950" x2="277" y2="950" marker-end="url(#a-pl)"/>
+  <text class="small" x="26" y="992">Same vnic-core.c with an in-kernel kthread as the device: same registers and ICR/IMS model,</text>
+  <text class="small" x="26" y="1008">loopback only, no PCI or QEMU. test-loopback.sh runs on either backend.</text>
+</svg>
