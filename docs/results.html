@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="What the VN1000 virtual NIC project built, how fast it runs, how it was tested, and what it does not do.">
+<title>VN1000 results</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #eef1f4; --panel: #ffffff; --fg: #18212b; --muted: #5a6776; --line: #c3ccd6;
+  --chip: #f4f6f9; --accent: #1f5fc4; --rest: #8592a1;
+  --sans: "IBM Plex Sans", -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0f151b; --panel: #161e27; --fg: #dbe2ea; --muted: #8b98a7; --line: #2e3a47;
+    --chip: #1c2631; --accent: #6ea6ff; --rest: #6b7989;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg);
+  font-family: var(--sans); font-size: 16px; line-height: 1.65;
+  padding: 40px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px));
+}
+.wrap { max-width: 1040px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 52px; }
+.prose { max-width: 44rem; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+h1 { font-size: clamp(30px, 5vw, 42px); line-height: 1.15; margin: 10px 0; letter-spacing: -.01em; }
+h2 { font-size: 22px; margin: 0 0 12px; }
+h3 { font-size: 16px; margin: 0; }
+p { margin: 0 0 12px; }
+.lede { font-size: 18px; color: var(--muted); max-width: 44rem; }
+a { color: var(--accent); }
+code { font-family: var(--mono); font-size: .88em; background: var(--chip); border: 1px solid var(--line); border-radius: 4px; padding: 0 .3em; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; overflow-x: auto; margin: 16px 0 0; font: 14px/1.6 var(--mono); }
+.sheet { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px; margin: 16px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 14px; margin-bottom: 18px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; background: var(--k); }
+.metrics { display: grid; gap: 26px; }
+.unit { color: var(--muted); font-size: 14px; margin: 0 0 6px; }
+.bar { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: center; min-height: 28px; border-radius: 4px; position: relative; }
+.bar:hover { background: var(--chip); }
+.bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bar .name { font-size: 14px; color: var(--muted); }
+.track { display: flex; align-items: center; gap: 8px; border-left: 1px solid var(--line); padding-right: 4.5rem; }
+.fill { height: 18px; width: calc(var(--w) * 1%); min-width: 2px; border-radius: 0 4px 4px 0; background: var(--rest); flex: none; }
+.new .fill { background: var(--accent); }
+.val { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.tip { position: absolute; left: 5.5rem; bottom: calc(100% + 4px); z-index: 1; display: none; background: var(--fg); color: var(--panel); font-size: 13px; line-height: 1.45; padding: 6px 10px; border-radius: 4px; pointer-events: none; }
+.bar:hover .tip, .bar:focus .tip { display: block; }
+.table-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 13px; color: var(--muted); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+ul { margin: 0; padding-left: 1.25em; display: grid; gap: 8px; max-width: 46rem; }
+.bugs { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); margin-top: 16px; }
+.bugs article { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 20px; min-width: 0; overflow-wrap: anywhere; }
+.bugs h3 { margin-bottom: 8px; }
+.bugs p { font-size: 15px; }
+.bugs p:last-child { margin: 0; }
+footer { font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">vn1000 · driver + QEMU device</div>
+    <h1>VN1000 results</h1>
+    <p class="lede">VN1000 is a virtual 1GbE network card built from scratch: the device, written for QEMU, and the Linux driver that runs it. This page covers what works, how fast it is, how it was tested, and what it does not do.</p>
+    <p class="prose">For how the pieces fit together, see the <a href="architecture.html">interactive architecture page</a>.</p>
+  </header>
+
+  <section>
+    <h2>What works</h2>
+    <ul>
+      <li><b>A real PCI device.</b> The guest kernel finds it on the bus, maps its registers, and gets its interrupts by MSI. Frames move by DMA through 256 entry descriptor rings.</li>
+      <li><b>A complete network interface.</b> <code>vnic0</code> carries ping, TCP and UDP, supports MTUs from 68 to 9000, keeps 64-bit statistics, and can be taken down, brought up again, and unloaded while it is up.</li>
+      <li><b>Real traffic with the host.</b> In tap mode the guest and the host reach each other through their normal network stacks.</li>
+      <li><b>One driver core, two devices.</b> The same <code>vnic-core.c</code> also runs on a device made of a kernel thread, with no VM.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Guest TCP send is 26 times faster after the last phase</h2>
+    <p class="prose">The last phase measured where the time went and changed the driver accordingly. Both versions ran back to back in one session: iperf3 between guest and host over tap0, MTU 1500, five runs of 10 seconds each, medians shown.</p>
+    <div class="sheet">
+      <div class="legend"><span style="--k:var(--rest)">Before</span><span style="--k:var(--accent)">After</span></div>
+      <div class="metrics">
+        <div>
+          <h3>TCP, guest sends</h3><p class="unit">Mbit/s</p>
+          <div class="bar" tabindex="0"><span class="name">Before</span><div class="track"><div class="fill" style="--w:3.9"></div><span class="val">16</span></div><span class="tip">16 Mbit/s, 1856 interrupts per second</span></div>
+          <div class="bar new" tabindex="0"><span class="name">After</span><div class="track"><div class="fill" style="--w:100"></div><span class="val">414</span></div><span class="tip">414 Mbit/s, 202 interrupts per second</span></div>
+        </div>
+        <div>
+          <h3>TCP, guest receives</h3><p class="unit">Mbit/s</p>
+          <div class="bar" tabindex="0"><span class="name">Before</span><div class="track"><div class="fill" style="--w:63.3"></div><span class="val">262</span></div><span class="tip">262 Mbit/s, 1025 interrupts per second</span></div>
+          <div class="bar new" tabindex="0"><span class="name">After</span><div class="track"><div class="fill" style="--w:100"></div><span class="val">434</span></div><span class="tip">434 Mbit/s, 5 interrupts per second</span></div>
+        </div>
+        <div>
+          <h3>64 byte UDP, guest sends, 4 streams</h3><p class="unit">Packets per second</p>
+          <div class="bar" tabindex="0"><span class="name">Before</span><div class="track"><div class="fill" style="--w:36.9"></div><span class="val">3318</span></div><span class="tip">3318 packets per second</span></div>
+          <div class="bar new" tabindex="0"><span class="name">After</span><div class="track"><div class="fill" style="--w:100"></div><span class="val">8984</span></div><span class="tip">8984 packets per second</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Test</th><th class="n">Before</th><th class="n">After</th><th class="n">Change</th></tr></thead>
+        <tbody>
+          <tr><td>TCP, guest sends</td><td class="n">16 Mbit/s</td><td class="n">414 Mbit/s</td><td class="n">×26</td></tr>
+          <tr><td>Interrupts during it</td><td class="n">1856 /s</td><td class="n">202 /s</td><td class="n"></td></tr>
+          <tr><td>TCP, guest receives</td><td class="n">262 Mbit/s</td><td class="n">434 Mbit/s</td><td class="n">×1.7</td></tr>
+          <tr><td>Interrupts during it</td><td class="n">1025 /s</td><td class="n">5 /s</td><td class="n"></td></tr>
+          <tr><td>64 byte UDP, guest sends, 4 streams</td><td class="n">3318 pkt/s</td><td class="n">8984 pkt/s</td><td class="n">×2.7</td></tr>
+          <tr><td>64 byte UDP, guest sends, 1 stream</td><td class="n">2050 pkt/s</td><td class="n">1960 pkt/s</td><td class="n">none</td></tr>
+          <tr><td>64 byte UDP, guest receives, under 1% loss</td><td class="n">1000 pkt/s</td><td class="n">1000 pkt/s</td><td class="n">none</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">Two tests did not change. A single UDP sender hands the driver one packet at a time, so there is nothing to batch. That test varies a lot between runs, so it was measured separately, alternating the two versions; the difference is within the noise. When receiving small UDP packets, the iperf3 server in the guest is the limit: packets are lost at its socket, and the driver and device dropped none.</p>
+  </section>
+
+  <section>
+    <h2>Why it got faster</h2>
+    <p class="prose">Whenever the driver touches a device register, the guest CPU has to leave the VM so QEMU can act on it. On this machine one such exit costs 49 to 89 µs, because the test VM runs inside another VM. Before the change, every packet sent paid for several of them.</p>
+    <ul>
+      <li><b>One doorbell per burst.</b> The driver used to notify the device for each packet. It now queues what the kernel hands it and notifies once, using byte queue limits (BQL) and <code>xmit_more</code>. In a profile taken when the change was made, that went from about 1.1 packets per notification to about 50.</li>
+      <li><b>No interrupts while polling.</b> The interrupt handler now masks the device before it schedules NAPI, and the poll unmasks it when it has caught up. Events in between stay recorded in the device, so none are lost.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Larger frames carry more</h2>
+    <p class="prose">Most of the cost is per packet, so TCP received by the guest rises with the MTU. Final driver, one session, medians of five runs.</p>
+    <div class="sheet">
+      <h3>TCP, guest receives, by MTU</h3><p class="unit">Mbit/s</p>
+      <div class="bar new" tabindex="0"><span class="name">1500</span><div class="track"><div class="fill" style="--w:55.6"></div><span class="val">434</span></div><span class="tip">434 Mbit/s, average frame 1513 bytes</span></div>
+      <div class="bar new" tabindex="0"><span class="name">4000</span><div class="track"><div class="fill" style="--w:74.9"></div><span class="val">585</span></div><span class="tip">585 Mbit/s, average frame 3978 bytes</span></div>
+      <div class="bar new" tabindex="0"><span class="name">9000</span><div class="track"><div class="fill" style="--w:100"></div><span class="val">781</span></div><span class="tip">781 Mbit/s, average frame 8838 bytes</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Every functional check passes</h2>
+    <p class="prose">The checks are scripts that boot the test VM, run the suite and exit with 0 only if everything passes. Last run on 2026-12-29 with kernel 6.8.0-151 and QEMU 9.1.3.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Script</th><th>Device</th><th class="n">Passed</th><th>What it checks</th></tr></thead>
+        <tbody>
+          <tr><td><code>test-tap.sh</code></td><td>QEMU</td><td class="n">8 of 8</td><td>Ping both ways, a 2000 packet flood, down/up, stable MAC address, over 600 frames queued while the guest is down</td></tr>
+          <tr><td><code>test-loopback.sh</code></td><td>QEMU</td><td class="n">11 of 11</td><td>Packet sizes up to a fragmented 65000 bytes, MTU limits, a 5000 frame flood, unload while up, repeated reloads, clean kernel log</td></tr>
+          <tr><td><code>test-loopback.sh</code></td><td>Kernel thread</td><td class="n">10 of 10</td><td>The same, without the oversized frame check, which needs PCI registers</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="prose">With QEMU and the driver built as described in <a href="https://github.com/CHENYUAN1230/vn1000/blob/main/docs/running.md">Building and running</a>:</p>
+<pre>cd nested-vm
+KVM=1 ./test-tap.sh
+KVM=1 ./test-loopback.sh
+KVM=1 ./bench-tap.sh                 # the current driver
+KVM=1 REV=07ab85f ./bench-tap.sh     # the driver before the last phase</pre>
+  </section>
+
+  <section>
+    <h2>Three bugs worth reading about</h2>
+    <p class="prose">Each one stayed hidden until a test created the right condition.</p>
+    <div class="bugs">
+      <article>
+        <h3>Kernel crash on reload</h3>
+        <p><b>Seen:</b> the kernel thread version crashed the guest on the third reload, jumping to address 0.</p>
+        <p><b>Cause:</b> the driver started the device before installing the interrupt handler. If the thread won that race, it ran a handler that did not exist yet.</p>
+        <p><b>Fix:</b> install the handler first, and give the thread the same interrupt mask rules as the QEMU device. <a href="https://github.com/CHENYUAN1230/vn1000/blob/main/test-logs/Phase6_test.md#6-engine-backend-kernel-crash-on-reload">Log</a></p>
+      </article>
+      <article>
+        <h3>No traffic after down and up</h3>
+        <p><b>Seen:</b> ping worked once, then never again after taking the interface down and up.</p>
+        <p><b>Cause:</b> the driver restarted its ring positions at 0, but the device kept its own, which are read only to the driver.</p>
+        <p><b>Fix:</b> implement the device's reset bit and use it on every close. <a href="https://github.com/CHENYUAN1230/vn1000/blob/main/test-logs/Phase3_test.md#7-downup-cycle-drain--re-post-through-the-seam">Log</a></p>
+      </article>
+      <article>
+        <h3>Drops when a backlog arrives</h3>
+        <p><b>Seen:</b> one received frame counted as dropped, although every ping was answered.</p>
+        <p><b>Cause:</b> QEMU normally asks whether the device can receive, but not when it flushes queued frames. The device dropped whatever did not fit.</p>
+        <p><b>Fix:</b> refuse the frame so QEMU keeps it queued. A backlog twice the ring size now arrives whole. <a href="https://github.com/CHENYUAN1230/vn1000/blob/main/test-logs/Phase4_test.md#6-backend-mode-rx-bidirectional-ping">Log</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Limits</h2>
+    <ul>
+      <li><b>The speeds are relative.</b> The test VM runs several virtualization layers deep on a laptop, and absolute numbers move a lot between sessions. Only results from the same session are compared here.</li>
+      <li><b>One queue, no offloads.</b> There is one TX and one RX ring, so one CPU at a time handles each direction. Checksums and splitting large sends into packets are left to the kernel instead of the device.</li>
+      <li><b>No interrupt moderation in the device.</b> The register is reserved, but only the driver's masking limits interrupts.</li>
+      <li><b>The MTU can only change while the interface is down.</b></li>
+      <li><b>Not tested:</b> a hardware counter wrapping past 32 bits, and a kernel built with memory and lock debugging (KASAN, lockdep).</li>
+    </ul>
+  </section>
+
+  <footer><a href="https://github.com/CHENYUAN1230/vn1000">github.com/CHENYUAN1230/vn1000</a> · Details: <a href="https://github.com/CHENYUAN1230/vn1000/tree/main/test-logs">test logs</a>, <a href="https://github.com/CHENYUAN1230/vn1000/blob/main/docs/vn1000-datasheet.md">datasheet</a></footer>
+</div>
+</body>
+</html>

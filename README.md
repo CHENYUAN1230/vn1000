@@ -19,8 +19,11 @@ median of five runs in one session:
 The gain comes from fewer VM exits per packet: one doorbell per burst of frames,
 and interrupts masked while NAPI polls. The test VM runs under nested
 virtualization, where each exit costs tens of microseconds, so the ratios say
-more than the absolute numbers. Method and full results are in the
-[Phase 6 log](test-logs/Phase6_test.md).
+more than the absolute numbers.
+
+**[Results page](https://chenyuan1230.github.io/vn1000/results.html)**: all
+measurements, the functional tests, three bugs worth reading about, and the
+limits.
 
 ## Architecture
 
