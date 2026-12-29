@@ -6,7 +6,8 @@ agree by construction.
 
 The Linux driver is `vnic`, the VN1000's driver, the way `igb` is the I210's.
 `include/vnic_regs.h` is the hardware spec, shared verbatim by the driver and
-the QEMU device.
+the QEMU device; [`docs/vn1000-datasheet.md`](docs/vn1000-datasheet.md) explains
+it in prose.
 
 ## Origin
 
@@ -226,6 +227,7 @@ nested-vm/test-tap.sh     automated tap-mode test (host and guest halves)
 nested-vm/test-loopback.sh automated loopback-mode test, either backend
 nested-vm/bench-tap.sh    throughput benchmark over tap0 (iperf3)
 nested-vm/common.sh       shared by the scripts above: environment checks, VM boot
+docs/vn1000-datasheet.md  registers, descriptors, and how the device behaves
 docs/architecture.svg     the diagram above
 docs/architecture.html    interactive version, served by GitHub Pages
 test-logs/                per-phase test logs

@@ -107,7 +107,7 @@ static void engine_reset_regs(struct vnic_hal *hal)
 	memset(hal->regs, 0, sizeof(hal->regs));
 	hal->regs[VN_REG_ID / 4]      = VN_ID_MAGIC;
 	hal->regs[VN_REG_VERSION / 4] = VN_VERSION_1_0;
-	hal->regs[VN_REG_CAP / 4]     = VN_CAP_MSI | VN_CAP_MODER;
+	hal->regs[VN_REG_CAP / 4]     = VN_CAP_MSI;
 	hal->regs[VN_REG_MAXFRM / 4]  = VN_MAXFRM_DEFAULT;
 }
 

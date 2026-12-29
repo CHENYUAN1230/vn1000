@@ -4,8 +4,6 @@
  * The shared half: netdev ops, descriptor rings, NAPI, TX/RX, ownership
  * handshakes. Reaches "the device" only through vnic-hal.h. No module entry
  * point here; that lives in the build-specific half (vnic-engine.c / vnic-pci.c).
- *
- * TODO: batch refill - accumulate N completions before refilling the rx ring.
  */
 
 #include <linux/kernel.h>	/* printk() */
